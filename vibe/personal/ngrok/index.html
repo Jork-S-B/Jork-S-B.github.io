@@ -20,7 +20,7 @@
       
       
       <link rel="icon" href="../../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.0">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
     
     
       
@@ -65,7 +65,7 @@
             body[data-md-color-scheme="slate"] .gslide-title { color: var(--md-default-fg-color); }
             body[data-md-color-scheme="slate"] .gslide-desc { color: var(--md-default-fg-color); }
         </style><meta name="panzoom-theme" content="material">
-<meta name="panzoom-data" content='{"selectors": [".mermaid", ".d2"], "initial_zoom_level": 1.0}'> </head>
+<meta name="panzoom-data" content='{"selectors": [".d2", ".mermaid"], "initial_zoom_level": 1.0}'> </head>
   
   
     
@@ -8180,6 +8180,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#_2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        企微消息推送
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -8876,6 +8887,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#_2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        企微消息推送
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -8967,6 +8989,28 @@ choco<span class="w"> </span>install<span class="w"> </span>ngrok
    <span class="k">if</span> <span class="s1">'challenge'</span> <span class="ow">in</span> <span class="n">data</span><span class="p">:</span>
        <span class="k">return</span> <span class="p">{</span><span class="s2">"challenge"</span><span class="p">:</span> <span class="n">data</span><span class="p">[</span><span class="s1">'challenge'</span><span class="p">]}</span>
 </code></pre></div>
+<h2 id="_2">企微消息推送</h2>
+<p>配置前须知</p>
+<ul>
+<li>5.0 后原「群机器人」→「消息推送」</li>
+<li>消息推送支持的格式: 文本、markdown(富文本)、图片（走势图）、图文卡片 / 文件 / 模板卡片</li>
+<li>企微<a href="https://open.work.weixin.qq.com/help2/pc/21703">智能机器人</a>(llm + rag, 或 API模式机器人，可对接自有模型), 与消息推送是两码事</li>
+</ul>
+<p>配置步骤</p>
+<ol>
+<li>企业群设置 -&gt; 消息推送 -&gt; 添加并获取webhook</li>
+<li>http请求(如urllib)往webhook发送调试文本</li>
+</ol>
+<details class="note">
+<summary>补充: 配置推个人微信</summary>
+<p>调通后配置推个人微信</p>
+<ol>
+<li>登录管理后台，电脑浏览器打开 https://work.weixin.qq.com/wework_admin/frame</li>
+<li>左侧菜单最底部 → 我的企业 → 页面上方标签 微信插件</li>
+<li>同一页面「邀请关注」区域有二维码，用个人微信「扫一扫」→ 关注。</li>
+<li>确认生效: 个人微信 → 通讯录 → 出现「我的企业及企业联系人」（或直接出现企业名）→ 点进去能看到「全员群」和那个机器人。消息会以「企业微信」这个会话出现在微信聊天列表。</li>
+</ol>
+</details>
 
 
 
@@ -9065,7 +9109,7 @@ choco<span class="w"> </span>install<span class="w"> </span>ngrok
       <script id="__config" type="application/json">{"annotate": null, "base": "../../..", "features": ["navigation.footer", "navigation.top", "navigation.tabs", "navigation.instant", "content.code.copy"], "search": "../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "\u5df2\u590d\u5236", "clipboard.copy": "\u590d\u5236", "search.result.more.one": "\u5728\u8be5\u9875\u4e0a\u8fd8\u6709 1 \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.more.other": "\u5728\u8be5\u9875\u4e0a\u8fd8\u6709 # \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.none": "\u6ca1\u6709\u627e\u5230\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.one": "\u627e\u5230 1 \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.other": "# \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.placeholder": "\u952e\u5165\u4ee5\u5f00\u59cb\u641c\u7d22", "search.result.term.missing": "\u7f3a\u5c11", "select.version": "\u9009\u62e9\u5f53\u524d\u7248\u672c"}, "version": null}</script>
     
     
-      <script src="../../../assets/javascripts/bundle.c21346df.min.js"></script>
+      <script src="../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
         <script src="../../../extra/mermaid.mjs" type="module"></script>
       

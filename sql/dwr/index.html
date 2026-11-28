@@ -20,7 +20,7 @@
       
       
       <link rel="icon" href="../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.0">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
     
     
       
@@ -65,7 +65,7 @@
             body[data-md-color-scheme="slate"] .gslide-title { color: var(--md-default-fg-color); }
             body[data-md-color-scheme="slate"] .gslide-desc { color: var(--md-default-fg-color); }
         </style><meta name="panzoom-theme" content="material">
-<meta name="panzoom-data" content='{"selectors": [".mermaid", ".d2"], "initial_zoom_level": 1.0}'> </head>
+<meta name="panzoom-data" content='{"selectors": [".d2", ".mermaid"], "initial_zoom_level": 1.0}'> </head>
   
   
     
@@ -9156,14 +9156,14 @@
 
 <h2 id="_1">📌 数仓分层</h2>
 <ol>
-<li>ODS 数据源入湖</li>
+<li>ODS 数据源入湖；数据湖存大量未经加工的原始数据</li>
 <li>DWD 明细清晰: 过滤、去重、ID转名称等</li>
-<li>DWS 预聚合: 汇总结果转宽表，空间换时间</li>
+<li>DWS 预聚合: 汇总结果转宽表(字段很多，但避免复杂关联查询)，空间换时间</li>
 <li>ads bi报表展示，以视图或结果表的形式避免复杂运算。</li>
 </ol>
 <h3 id="qa">Q&amp;A</h3>
-<p>Q: 表A有日期-YYYYMMDD、金额字段，写SQL：汇总 1 月份总额，计算 2 月环比（（2 月 - 1 月）/ 1 月）。</p>
-<p>思路: CTE(group by) + 临时表，求多月结果集，搭配<code>CASE WHEN</code>进行环比计算。</p>
+<p>Q: 表A有日期-YYYYMMDD、金额字段，写SQL：汇总 1 月份总额，计算 2 月环比如: （2 月 - 1 月）/ 1 月。</p>
+<p>思路: CTE(group by) + WITH构建临时表，求多月结果集，搭配<code>CASE WHEN</code>进行环比计算。</p>
 <p>异常场景的考量: </p>
 <p>数据侧</p>
 <ul>
@@ -9181,6 +9181,22 @@
 <li>涉及年份时跨年计算</li>
 <li>聚合函数 + 循环时，关注取值正确性</li>
 </ul>
+<details class="note">
+<summary>练习</summary>
+<div class="highlight"><pre><span></span><code><span class="k">with</span><span class="w"> </span><span class="n">tmp</span><span class="w"> </span><span class="k">as</span><span class="p">(</span>
+<span class="k">select</span><span class="w"> </span><span class="k">sum</span><span class="p">(</span><span class="n">amount</span><span class="p">)</span><span class="w"> </span><span class="n">amount</span><span class="p">,</span><span class="w"> </span><span class="n">to_char</span><span class="p">(</span><span class="n">createtime</span><span class="p">,</span><span class="w"> </span><span class="ss">"yyyymm"</span><span class="p">)</span><span class="w"> </span><span class="k">cycle</span><span class="w"> </span>
+<span class="w">    </span><span class="k">from</span><span class="w"> </span><span class="n">tablename</span>
+<span class="w">    </span><span class="k">group</span><span class="w"> </span><span class="k">by</span><span class="w"> </span><span class="n">to_char</span><span class="p">(</span><span class="n">createtime</span><span class="p">,</span><span class="w"> </span><span class="ss">"yyyymm"</span><span class="p">)</span><span class="w"> </span><span class="c1">--按月份分组</span>
+<span class="p">)</span>
+<span class="c1">--取分子分母，感觉语法不对；</span>
+<span class="c1">--画环比折线图，而不是计算指定月份环比的场景呢？A: etl加传参？</span>
+<span class="k">select</span>
+<span class="n">NVL</span><span class="p">((</span><span class="k">select</span><span class="w"> </span><span class="n">amount</span><span class="w"> </span><span class="k">from</span><span class="w"> </span><span class="n">tmp</span><span class="w"> </span><span class="k">where</span><span class="w"> </span><span class="k">cycle</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">'202601'</span><span class="p">),</span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="n">numberator</span><span class="p">,</span>
+<span class="n">NVL</span><span class="p">((</span><span class="k">select</span><span class="w"> </span><span class="n">amount</span><span class="w"> </span><span class="k">from</span><span class="w"> </span><span class="n">tmp</span><span class="w"> </span><span class="k">where</span><span class="w"> </span><span class="k">cycle</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">'202602'</span><span class="p">),</span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span class="n">denominator</span><span class="p">,</span>
+<span class="k">select</span><span class="w"> </span><span class="n">numberator</span><span class="o">/</span><span class="n">denominator</span><span class="w"> </span><span class="n">rate</span>
+<span class="k">from</span><span class="w"> </span><span class="n">tmp</span><span class="p">;</span>
+</code></pre></div>
+</details>
 <h2 id="_2">📌 数据仓库</h2>
 <p>data warehouse，将企业内不同业务系统（如erp、crm）的数据，通过etl（抽取、转换、加载）过程清洗后，按预定义的模型加载。</p>
 <p>目的：解决数据孤岛问题，为报表（report）和商业智能（bi）提供标准化的数据源。</p>
@@ -9342,7 +9358,7 @@
       <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.footer", "navigation.top", "navigation.tabs", "navigation.instant", "content.code.copy"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "\u5df2\u590d\u5236", "clipboard.copy": "\u590d\u5236", "search.result.more.one": "\u5728\u8be5\u9875\u4e0a\u8fd8\u6709 1 \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.more.other": "\u5728\u8be5\u9875\u4e0a\u8fd8\u6709 # \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.none": "\u6ca1\u6709\u627e\u5230\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.one": "\u627e\u5230 1 \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.other": "# \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.placeholder": "\u952e\u5165\u4ee5\u5f00\u59cb\u641c\u7d22", "search.result.term.missing": "\u7f3a\u5c11", "select.version": "\u9009\u62e9\u5f53\u524d\u7248\u672c"}, "version": null}</script>
     
     
-      <script src="../../assets/javascripts/bundle.c21346df.min.js"></script>
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
         <script src="../../extra/mermaid.mjs" type="module"></script>
       
