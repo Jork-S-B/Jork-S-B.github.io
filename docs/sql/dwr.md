@@ -1,15 +1,15 @@
 ## 📌 数仓分层
 
-1. ODS 数据源入湖
+1. ODS 数据源入湖；数据湖存大量未经加工的原始数据
 2. DWD 明细清晰: 过滤、去重、ID转名称等
-3. DWS 预聚合: 汇总结果转宽表，空间换时间
+3. DWS 预聚合: 汇总结果转宽表(字段很多，但避免复杂关联查询)，空间换时间
 4. ads bi报表展示，以视图或结果表的形式避免复杂运算。
 
 ### Q&A
 
-Q: 表A有日期-YYYYMMDD、金额字段，写SQL：汇总 1 月份总额，计算 2 月环比（（2 月 - 1 月）/ 1 月）。
+Q: 表A有日期-YYYYMMDD、金额字段，写SQL：汇总 1 月份总额，计算 2 月环比如: （2 月 - 1 月）/ 1 月。
 
-思路: CTE(group by) + 临时表，求多月结果集，搭配`CASE WHEN`进行环比计算。
+思路: CTE(group by) + WITH构建临时表，求多月结果集，搭配`CASE WHEN`进行环比计算。
 
 异常场景的考量: 
 
@@ -29,7 +29,22 @@ Q: 表A有日期-YYYYMMDD、金额字段，写SQL：汇总 1 月份总额，计�
 - 涉及年份时跨年计算
 - 聚合函数 + 循环时，关注取值正确性
 
+??? note "练习" 
 
+    ```sql
+    with tmp as(
+    select sum(amount) amount, to_char(createtime, "yyyymm") cycle 
+        from tablename
+        group by to_char(createtime, "yyyymm") --按月份分组
+    )
+    --取分子分母，感觉语法不对；
+    --画环比折线图，而不是计算指定月份环比的场景呢？A: etl加传参？
+    select
+    NVL((select amount from tmp where cycle = '202601'),0) numberator,
+    NVL((select amount from tmp where cycle = '202602'),1) denominator,
+    select numberator/denominator rate
+    from tmp;
+    ```
 
 ## 📌 数据仓库
 

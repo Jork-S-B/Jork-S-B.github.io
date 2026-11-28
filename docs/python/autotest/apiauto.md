@@ -286,6 +286,13 @@ python testcases\test_project\test_xx_order.py::TestOrderManager  # 常规执行
 
         ```
 
+??? tip "xfail"
+
+    @pytest.mark.xfail
+
+    - pytest 内置 marker，无需额外注册到 ini 配置
+    - 被装饰的用例表示预期会执行失败，但测试仍会运行，失败结果记为 XFAIL，意外通过为 XPASS。
+
 ### conftest.py
 
 fixture: 定义测试用的共享资源。scope参数值可选（作用域从小到大）：function、class、module、package、session。

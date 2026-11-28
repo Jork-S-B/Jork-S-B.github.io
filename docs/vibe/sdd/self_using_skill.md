@@ -1,8 +1,18 @@
+## llm-wiki
+
+轻量化设计的`llm-wiki`项目: https://github.com/SamurAIGPT/llm-wiki-agent
+
+## defuddle
+
+kepano/obsidian-skills: 网页/HTML 压成干净 markdown
+
 ## Sigma
 
-项目地址: 项目地址: https://github.com/sanyuan0704/sanyuan-skills
+项目地址: https://github.com/sanyuan0704/sanyuan-skills
 
-基于agent的1对1教学，但ai不断提问，不直接给答案，让用户慢慢摸到重点。
+Bloom 2-Sigma 一对一辅导（输入目标→画像→路线图→教学循环→总结）
+
+基于agent的1对1教学，但ai不断提问，不直接给答案，让用户慢慢摸到重点，或让用户自己发现问题。最好搭配教材使用。
 
 ```bash
 npx skills add sanyuan0704/sanyuan-skills --path skills/Sigma
@@ -120,13 +130,13 @@ claude的实验性功能: Agent Teams，`setting.json`设置如下
 }
 ```
 
-## motion-showreel
+### motion-showreel
 
 https://github.com/ConardLi/garden-skills/blob/main/README.zh-CN.md#motion-showreel
 
 代码渲染的短视频，讲解视频: https://b23.tv/glJ49SV
 
-### 原理
+#### 原理
 
 - 网页（HTML+CSS）: 一行标签就是画面元素，改宽/高/圆角/`transform` 这几个数字就能让按钮变搜索框、变卡片，也能做运镜（缩放、位移）。
 - SVG: 用一行字描述一个图形（一行 `circle` 一个圆、一行 `path` 一条曲线），适合图标、logo；靠 `stroke-dasharray/dashoffset` 玩"一笔一笔描出来"。
@@ -136,11 +146,11 @@ https://github.com/ConardLi/garden-skills/blob/main/README.zh-CN.md#motion-showr
 - P5.brush: 开源画笔库（11 种笔刷），做彩铅颗粒、炭笔、水彩晕染的手绘感；注意随机种子必须固定，否则画面乱抖。
 - 声音: 波形就是一串数字，鼓/贝斯/钢琴可直接算出来，和画面共用同一张时间表，所以卡点比剪辑软件还准。
 
-### 方法论
+#### 方法论
 
 骨架: 对标（方向）→ 讲法（结构）→ BPM+口播（时间）→ 一镜一物+转场继承（注意力）→ 真素材（可信）→ 自质疑+抽帧数字（验收），每一环都要留一个"能被模型自己读懂"的检查出口；缺任何一环，模型就滑回它那套最俗的默认套路。
 
-#### 1.定方向: 把"审美"翻译成可执行的约束
+##### 1.定方向: 把"审美"翻译成可执行的约束
 
 > 不加约束时模型总用同一套套路，"单看一支很炫，刷多了审美疲劳"，甚至观众已能一眼认出是哪个模型做的。
 
@@ -151,7 +161,7 @@ https://github.com/ConardLi/garden-skills/blob/main/README.zh-CN.md#motion-showr
 | 说不清就给样本    | 讲不出参考是什么风格，就把截图、录屏丢给它，让它先分析一遍 |
 | 模型给示例+人工选择 | 一段旅程 / 一次前后对比 / 一个东西一路变成另一个；选定一个并说明理由——模型第一个冒出来的想法往往就是最俗的那个 |
 
-#### 2.定节奏: 让时间轴先行，画面后填
+##### 2.定节奏: 让时间轴先行，画面后填
 
 > 先定音乐速度，再把镜头拍到拍子上；观众不用数拍子也会觉得卡上了。
 
@@ -162,7 +172,7 @@ https://github.com/ConardLi/garden-skills/blob/main/README.zh-CN.md#motion-showr
 | 现成曲子先做节拍分析 | 用别人的曲子也一样，先让它把节拍量出来，画面照节拍走 | 
 | 人声优先 | 有口播的片子，人说话时配乐和音效必须让开，否则整支片子都很吵 |
 
-#### 3.定画面: 管住注意力，别让镜头互相打架
+##### 3.定画面: 管住注意力，别让镜头互相打架
 
 > 同一时刻只让观众看一样东西。
 
@@ -174,7 +184,7 @@ https://github.com/ConardLi/garden-skills/blob/main/README.zh-CN.md#motion-showr
 | 反 PPT 化 | 讲解片最常见的失败＝口播一句句做成标题卡＋淡入＋背景粒子，看着在动其实在翻 PPT；分镜时先想"这一段要让观众看懂什么变化"，让主角在画面里一直演下去 | 
 | 画面自证    | 简单检查: 把字幕藏起来看一遍，光看画面还能看懂才算真的在讲 | 
 
-#### 4.给真东西: 可信度靠素材，不靠模型想象
+##### 4.给真东西: 可信度靠素材，不靠模型想象
 
 > 凭想象画出来的界面"一看就是假的"；功能数字、客户名你不给它就会编。
 
@@ -185,7 +195,7 @@ https://github.com/ConardLi/garden-skills/blob/main/README.zh-CN.md#motion-showr
 | 让它自己取证 | 需要出处的数据，让它自己去网上调研，而不是编 |
 | 演示要有人味 | 演示功能时加上光标移动、点击和界面反馈，观众更容易看懂怎么用 |
 
-#### 5.看图检查自己: 把"我觉得不行"换成可判定的信号
+##### 5.看图检查自己: 把"我觉得不行"换成可判定的信号
 
 > 模型能看图，但看不了连续播放的视频，也听不到声音。
 
@@ -194,7 +204,7 @@ https://github.com/ConardLi/garden-skills/blob/main/README.zh-CN.md#motion-showr
 | 让它(不同厂商的模型)自挑刺 | "你是专业的动效设计师，质疑你自己的策略和计划，如果感觉不像专业设计师做的，就推翻重来" | 
 | 口号不够，把片子翻译成它能读的东西     | 光喊"每一帧都要讲究"没用，得给它一个能检查的办法，如: 抽帧拼图 + 运动报告 + 波形/响度数字，替代"看视频、听声音"  | 
 
-#### 6.分段交付: 越长越不能一口气做完
+##### 6.分段交付: 越长越不能一口气做完
 
 - 先出几张关键帧 → 方向对了再做动画 → 节奏定下来再渲染
 - 本质是把上述各层的确认动作摊到不同阶段: 方向在帧上确认、节奏在动画上确认、质量在高清上确认。
