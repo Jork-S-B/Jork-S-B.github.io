@@ -9168,7 +9168,7 @@
 <p>数据侧</p>
 <ul>
 <li>数据源如何去重</li>
-<li>上游的数据同步(尤其ODS到DWD)是否有延迟，延迟是否影响数据准确性，或者导致分子、分母数值为0，分母为0时给默认值还是异常提示</li>
+<li>上游的数据同步(尤其ODS到DWD)是否有延迟，延迟是否影响数据准确性，或者导致分子、分母数值为0，分母为0时给默认值还是异常提示（null即可）</li>
 <li>上下游表模型字段类型与长度是否统一</li>
 </ul>
 <p>业务侧</p>
@@ -9181,12 +9181,16 @@
 <li>涉及年份时跨年计算</li>
 <li>聚合函数 + 循环时，关注取值正确性</li>
 </ul>
+<p>同比用year over year，环比用month over month 或 quarter over quarter </p>
 <details class="note">
 <summary>练习</summary>
+<div class="tabbed-set tabbed-alternate" data-tabs="1:3"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio"><input id="__tabbed_1_2" name="__tabbed_1" type="radio"><input id="__tabbed_1_3" name="__tabbed_1" type="radio"><div class="tabbed-labels"><label for="__tabbed_1_1">first</label><label for="__tabbed_1_2">correct</label><label for="__tabbed_1_3">pandas版</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
 <div class="highlight"><pre><span></span><code><span class="k">with</span><span class="w"> </span><span class="n">tmp</span><span class="w"> </span><span class="k">as</span><span class="p">(</span>
-<span class="k">select</span><span class="w"> </span><span class="k">sum</span><span class="p">(</span><span class="n">amount</span><span class="p">)</span><span class="w"> </span><span class="n">amount</span><span class="p">,</span><span class="w"> </span><span class="n">to_char</span><span class="p">(</span><span class="n">createtime</span><span class="p">,</span><span class="w"> </span><span class="ss">"yyyymm"</span><span class="p">)</span><span class="w"> </span><span class="k">cycle</span><span class="w"> </span>
+<span class="k">select</span><span class="w"> </span><span class="k">sum</span><span class="p">(</span><span class="n">amount</span><span class="p">)</span><span class="w"> </span><span class="n">amount</span><span class="p">,</span><span class="w"> </span><span class="n">to_char</span><span class="p">(</span><span class="n">createtime</span><span class="p">,</span><span class="w"> </span><span class="s1">'YYYYMM'</span><span class="p">)</span><span class="w"> </span><span class="k">cycle</span><span class="w"> </span>
 <span class="w">    </span><span class="k">from</span><span class="w"> </span><span class="n">tablename</span>
-<span class="w">    </span><span class="k">group</span><span class="w"> </span><span class="k">by</span><span class="w"> </span><span class="n">to_char</span><span class="p">(</span><span class="n">createtime</span><span class="p">,</span><span class="w"> </span><span class="ss">"yyyymm"</span><span class="p">)</span><span class="w"> </span><span class="c1">--按月份分组</span>
+<span class="w">    </span><span class="k">group</span><span class="w"> </span><span class="k">by</span><span class="w"> </span><span class="n">to_char</span><span class="p">(</span><span class="n">createtime</span><span class="p">,</span><span class="w"> </span><span class="s1">'YYYYMM'</span><span class="p">)</span><span class="w"> </span><span class="c1">--按月份分组</span>
 <span class="p">)</span>
 <span class="c1">--取分子分母，感觉语法不对；</span>
 <span class="c1">--画环比折线图，而不是计算指定月份环比的场景呢？A: etl加传参？</span>
@@ -9196,6 +9200,40 @@
 <span class="k">select</span><span class="w"> </span><span class="n">numberator</span><span class="o">/</span><span class="n">denominator</span><span class="w"> </span><span class="n">rate</span>
 <span class="k">from</span><span class="w"> </span><span class="n">tmp</span><span class="p">;</span>
 </code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="highlight"><pre><span></span><code><span class="c1">-- 环比折线图，通过lag() OVER(OREDER BY ...)窗口函数实现: 按指定顺序，取当前行“前面第 N 行”的值。</span>
+<span class="k">WITH</span><span class="w"> </span><span class="n">MONTHLY</span><span class="w"> </span><span class="k">AS</span><span class="p">(</span>
+<span class="w">    </span><span class="k">SELECT</span><span class="w"> </span><span class="k">SUM</span><span class="p">(</span><span class="n">AMOUNT</span><span class="p">)</span><span class="w"> </span><span class="n">AMT</span><span class="p">,</span><span class="w"> </span><span class="n">to_char</span><span class="p">(</span><span class="n">createtime</span><span class="p">,</span><span class="w"> </span><span class="s1">'YYYYMM'</span><span class="p">)</span><span class="w"> </span><span class="k">cycle</span><span class="w"> </span>
+<span class="w">            </span><span class="k">from</span><span class="w"> </span><span class="n">tablename</span>
+<span class="w">            </span><span class="k">group</span><span class="w"> </span><span class="k">by</span><span class="w"> </span><span class="n">to_char</span><span class="p">(</span><span class="n">createtime</span><span class="p">,</span><span class="w"> </span><span class="s1">'YYYYMM'</span><span class="p">)</span><span class="w"> </span><span class="c1">--按月份分组</span>
+<span class="p">),</span>
+<span class="n">WITH_LAG</span><span class="w"> </span><span class="k">AS</span><span class="p">(</span>
+<span class="w">    </span><span class="k">SELECT</span><span class="w"> </span><span class="k">CYCLE</span><span class="p">,</span><span class="w"> </span><span class="n">AMT</span><span class="p">,</span><span class="w"> </span><span class="n">LAG</span><span class="p">(</span><span class="n">AMT</span><span class="p">)</span><span class="w"> </span><span class="n">OVER</span><span class="p">(</span><span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="k">CYCLE</span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">PREV_AMT</span>
+<span class="w">        </span><span class="k">FROM</span><span class="w"> </span><span class="n">MONTHLY</span>
+<span class="p">)</span>
+<span class="c1">-- NULLIF(a, b): 当 a = b 时返回 NULL，否则返回 a。</span>
+<span class="c1">-- 比率一般是3位小数, 如98.9%</span>
+<span class="c1">-- 当分母为空，返回null</span>
+<span class="k">SELECT</span><span class="w"> </span><span class="k">CYCLE</span><span class="p">,</span><span class="w"> </span><span class="n">AMT</span><span class="p">,</span><span class="w"> </span><span class="n">PREV_AMT</span><span class="p">,</span><span class="w"> </span><span class="n">ROUND</span><span class="p">((</span><span class="n">AMT</span><span class="o">-</span><span class="n">PREV_AMT</span><span class="p">)::</span><span class="nb">numeric</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="k">NULLIF</span><span class="p">(</span><span class="n">PREV_AMT</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">)::</span><span class="nb">numeric</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">MON_RATE</span>
+<span class="c1">-- ::numeric, PG下做整数除法必须 ::numeric 强转；否则计算结果为0</span>
+<span class="w">    </span><span class="k">FROM</span><span class="w"> </span><span class="n">WITH_LAG</span><span class="w"> </span><span class="k">ORDER</span><span class="w"> </span><span class="n">BT</span><span class="w"> </span><span class="k">CYCLE</span><span class="p">;</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="highlight"><pre><span></span><code><span class="c1"># 排序+窗口函数</span>
+<span class="n">monthly</span> <span class="o">=</span> <span class="n">monthly</span><span class="o">.</span><span class="n">sort_values</span><span class="p">(</span><span class="s1">'cycle'</span><span class="p">)</span><span class="o">.</span><span class="n">reset_index</span><span class="p">(</span><span class="n">drop</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="c1"># shift等价于pg的lag()</span>
+<span class="n">monthly</span><span class="p">[</span><span class="s1">'prev_amt'</span><span class="p">]</span> <span class="o">=</span> <span class="n">monthly</span><span class="p">[</span><span class="s1">'amt'</span><span class="p">]</span><span class="o">.</span><span class="n">shift</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span>
+<span class="n">monthly</span><span class="p">[</span><span class="s1">'mom_rate'</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="n">monthly</span><span class="p">[</span><span class="s1">'amt'</span><span class="p">]</span> <span class="o">-</span> <span class="n">monthly</span><span class="p">[</span><span class="s1">'prev_amt'</span><span class="p">])</span> <span class="o">/</span> <span class="n">monthly</span><span class="p">[</span><span class="s1">'prev_amt'</span><span class="p">]</span>
+
+<span class="c1"># 或者使用更省事的封装</span>
+<span class="n">monthly</span><span class="p">[</span><span class="s1">'diff'</span><span class="p">]</span> <span class="o">=</span> <span class="n">monthly</span><span class="p">[</span><span class="s1">'amt'</span><span class="p">]</span><span class="o">.</span><span class="n">diff</span><span class="p">()</span>  <span class="c1"># 表示 amt - amt.shift(1)</span>
+<span class="n">monthly</span><span class="p">[</span><span class="s1">'mom_rate'</span><span class="p">]</span> <span class="o">=</span> <span class="n">monthly</span><span class="p">[</span><span class="s1">'amt'</span><span class="p">]</span><span class="o">.</span><span class="n">pct_change</span><span class="p">()</span>  <span class="c1"># 直接获取环比结果</span>
+</code></pre></div>
+</div>
+</div>
+</div>
 </details>
 <h2 id="_2">📌 数据仓库</h2>
 <p>data warehouse，将企业内不同业务系统（如erp、crm）的数据，通过etl（抽取、转换、加载）过程清洗后，按预定义的模型加载。</p>
