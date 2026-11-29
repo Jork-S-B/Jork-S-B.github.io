@@ -66,10 +66,24 @@ Q: 表A有日期-YYYYMMDD、金额字段，写SQL：汇总 1 月份总额，计�
         -- NULLIF(a, b): 当 a = b 时返回 NULL，否则返回 a。
         -- 比率一般是3位小数, 如98.9%
         -- 当分母为空，返回null
-        SELECT CYCLE, AMT, PREV_AMT, ROUND( (AMT-PREV_AMT)::numeric / NULLIF(PREV_AMT, 0)::numeric, 3) AS MON_RATE
+        SELECT CYCLE, AMT, PREV_AMT, ROUND((AMT-PREV_AMT)::numeric / NULLIF(PREV_AMT, 0)::numeric, 3) AS MON_RATE
         -- ::numeric, PG下做整数除法必须 ::numeric 强转；否则计算结果为0
             FROM WITH_LAG ORDER BT CYCLE;
 
+        ```
+
+    === "pandas版"
+
+        ```python
+        # 排序+窗口函数
+        monthly = monthly.sort_values('cycle').reset_index(drop=True)
+        # shift等价于pg的lag()
+        monthly['prev_amt'] = monthly['amt'].shift(1)
+        monthly['mom_rate'] = (monthly['amt'] - monthly['prev_amt']) / monthly['prev_amt']
+    
+        # 或者使用更省事的封装
+        monthly['diff'] = monthly['amt'].diff()  # 表示 amt - amt.shift(1)
+        monthly['mom_rate'] = monthly['amt'].pct_change()  # 直接获取环比结果
         ```
 
 
