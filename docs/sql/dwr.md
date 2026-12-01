@@ -1,22 +1,22 @@
 ## 📌 数仓分层
 
-1. ODS 数据源入湖
+1. ODS 数据源入湖；数据湖存大量未经加工的原始数据
 2. DWD 明细清晰: 过滤、去重、ID转名称等
-3. DWS 预聚合: 汇总结果转宽表，空间换时间
+3. DWS 预聚合: 汇总结果转宽表(字段很多，但避免复杂关联查询)，空间换时间
 4. ads bi报表展示，以视图或结果表的形式避免复杂运算。
 
 ### Q&A
 
-Q: 表A有日期-YYYYMMDD、金额字段，写SQL：汇总 1 月份总额，计算 2 月环比（（2 月 - 1 月）/ 1 月）。
+Q: 表A有日期-YYYYMMDD、金额字段，写SQL：汇总 1 月份总额，计算 2 月环比如: （2 月 - 1 月）/ 1 月。
 
-思路: CTE(group by) + 临时表，求多月结果集，搭配`CASE WHEN`进行环比计算。
+思路: CTE(group by) + WITH构建临时表，求多月结果集，搭配`CASE WHEN`进行环比计算。
 
 异常场景的考量: 
 
 数据侧
 
 - 数据源如何去重
-- 上游的数据同步(尤其ODS到DWD)是否有延迟，延迟是否影响数据准确性，或者导致分子、分母数值为0，分母为0时给默认值还是异常提示
+- 上游的数据同步(尤其ODS到DWD)是否有延迟，延迟是否影响数据准确性，或者导致分子、分母数值为0，分母为0时给默认值还是异常提示（null即可）
 - 上下游表模型字段类型与长度是否统一
 
 业务侧
@@ -29,6 +29,62 @@ Q: 表A有日期-YYYYMMDD、金额字段，写SQL：汇总 1 月份总额，计�
 - 涉及年份时跨年计算
 - 聚合函数 + 循环时，关注取值正确性
 
+同比用year over year，环比用month over month 或 quarter over quarter 
+
+??? note "练习" 
+
+    === "first"
+
+        ```sql
+        with tmp as(
+        select sum(amount) amount, to_char(createtime, 'YYYYMM') cycle 
+            from tablename
+            group by to_char(createtime, 'YYYYMM') --按月份分组
+        )
+        --取分子分母，感觉语法不对；
+        --画环比折线图，而不是计算指定月份环比的场景呢？A: etl加传参？
+        select
+        NVL((select amount from tmp where cycle = '202601'),0) numberator,
+        NVL((select amount from tmp where cycle = '202602'),1) denominator,
+        select numberator/denominator rate
+        from tmp;
+        ```
+
+    === "correct"
+
+        ```sql
+        -- 环比折线图，通过lag() OVER(OREDER BY ...)窗口函数实现: 按指定顺序，取当前行“前面第 N 行”的值。
+        WITH MONTHLY AS(
+            SELECT SUM(AMOUNT) AMT, to_char(createtime, 'YYYYMM') cycle 
+                    from tablename
+                    group by to_char(createtime, 'YYYYMM') --按月份分组
+        ),
+        WITH_LAG AS(
+            SELECT CYCLE, AMT, LAG(AMT) OVER(ORDER BY CYCLE) AS PREV_AMT
+                FROM MONTHLY
+        )
+        -- NULLIF(a, b): 当 a = b 时返回 NULL，否则返回 a。
+        -- 比率一般是3位小数, 如98.9%
+        -- 当分母为空，返回null
+        SELECT CYCLE, AMT, PREV_AMT, ROUND((AMT-PREV_AMT)::numeric / NULLIF(PREV_AMT, 0)::numeric, 3) AS MON_RATE
+        -- ::numeric, PG下做整数除法必须 ::numeric 强转；否则计算结果为0
+            FROM WITH_LAG ORDER BT CYCLE;
+
+        ```
+
+    === "pandas版"
+
+        ```python
+        # 排序+窗口函数
+        monthly = monthly.sort_values('cycle').reset_index(drop=True)
+        # shift等价于pg的lag()
+        monthly['prev_amt'] = monthly['amt'].shift(1)
+        monthly['mom_rate'] = (monthly['amt'] - monthly['prev_amt']) / monthly['prev_amt']
+    
+        # 或者使用更省事的封装
+        monthly['diff'] = monthly['amt'].diff()  # 表示 amt - amt.shift(1)
+        monthly['mom_rate'] = monthly['amt'].pct_change()  # 直接获取环比结果
+        ```
 
 
 ## 📌 数据仓库
