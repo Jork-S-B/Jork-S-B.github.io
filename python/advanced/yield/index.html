@@ -1000,6 +1000,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#_2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        误区
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -8858,6 +8869,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#_2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        误区
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -8912,6 +8934,37 @@
 <div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">data_generator</span><span class="p">():</span> 
   <span class="k">while</span> <span class="kc">True</span><span class="p">:</span> 
     <span class="k">yield</span> <span class="n">create_row</span><span class="p">()</span>
+</code></pre></div>
+<h2 id="_2">误区</h2>
+<ul>
+<li><code>yield func</code>/<code>yield expr</code>, 返回None。因此<code>res2.append(yield i * i)</code>只会追加None。</li>
+<li>生成器(<code>&lt;class 'generator'&gt;</code>)的遍历方式: <code>next()</code>或循环。</li>
+</ul>
+<div class="highlight"><pre><span></span><code><span class="n">testdata</span> <span class="o">=</span> <span class="p">[</span><span class="mi">0</span><span class="p">,</span><span class="mi">1</span><span class="p">,</span><span class="mi">2</span><span class="p">,</span><span class="mi">3</span><span class="p">,</span><span class="mi">4</span><span class="p">]</span>
+<span class="c1"># 1.用列表推导式实现：筛选偶数并平方，得到可直接重复遍历的结果。</span>
+<span class="n">res1</span> <span class="o">=</span> <span class="p">[</span> <span class="n">i</span><span class="o">**</span><span class="mi">2</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">testdata</span> <span class="k">if</span> <span class="n">i</span><span class="o">%</span><span class="mi">2</span> <span class="o">==</span> <span class="mi">0</span>  <span class="p">]</span>
+<span class="c1"># 2.用生成器表达式实现同样逻辑</span>
+<span class="c1"># 2.1.错误示范</span>
+<span class="n">res2</span> <span class="o">=</span> <span class="p">[]</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">gen</span><span class="p">():</span>
+    <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">testdata</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">i</span> <span class="o">%</span> <span class="mi">2</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="n">res2</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="k">yield</span> <span class="n">i</span> <span class="o">*</span> <span class="n">i</span><span class="p">)</span>
+
+<span class="n">g</span> <span class="o">=</span> <span class="n">gen</span><span class="p">()</span>  <span class="c1"># 创建生成器对象，函数体还没执行</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">res2</span><span class="p">)</span>  <span class="c1"># 输出[]</span>
+
+<span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="n">g</span><span class="p">:</span>  <span class="c1"># 开始消费至结束</span>
+    <span class="k">pass</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">res2</span><span class="p">)</span>  <span class="c1"># 输出[None, None, None]</span>
+
+<span class="c1"># 2.2.生成器表达式</span>
+<span class="n">res2</span> <span class="o">=</span> <span class="p">(</span><span class="n">i</span><span class="o">*</span><span class="n">i</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">testdata</span> <span class="k">if</span> <span class="n">i</span> <span class="o">%</span> <span class="mi">2</span> <span class="o">==</span> <span class="mi">0</span><span class="p">)</span>
+<span class="c1"># 遍历方式如下，一个生成器只会消费一次</span>
+<span class="nb">print</span><span class="p">(</span><span class="nb">next</span><span class="p">(</span><span class="n">res2</span><span class="p">))</span>  <span class="c1"># 0</span>
+<span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">res2</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">x</span><span class="p">)</span>       <span class="c1"># 4 16</span>
+<span class="nb">print</span><span class="p">(</span><span class="nb">next</span><span class="p">(</span><span class="n">res2</span><span class="p">))</span> <span class="c1"># 已经耗尽，再调用抛异常: StopIteration</span>
 </code></pre></div>
 
 
