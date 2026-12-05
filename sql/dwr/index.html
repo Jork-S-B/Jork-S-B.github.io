@@ -65,7 +65,7 @@
             body[data-md-color-scheme="slate"] .gslide-title { color: var(--md-default-fg-color); }
             body[data-md-color-scheme="slate"] .gslide-desc { color: var(--md-default-fg-color); }
         </style><meta name="panzoom-theme" content="material">
-<meta name="panzoom-data" content='{"selectors": [".d2", ".mermaid"], "initial_zoom_level": 1.0}'> </head>
+<meta name="panzoom-data" content='{"selectors": [".mermaid", ".d2"], "initial_zoom_level": 1.0}'> </head>
   
   
     
@@ -9156,11 +9156,30 @@
 
 <h2 id="_1">📌 数仓分层</h2>
 <ol>
-<li>ODS 数据源入湖；数据湖存大量未经加工的原始数据</li>
-<li>DWD 明细清晰: 过滤、去重、ID转名称等</li>
-<li>DWS 预聚合: 汇总结果转宽表(字段很多，但避免复杂关联查询)，空间换时间</li>
-<li>ads bi报表展示，以视图或结果表的形式避免复杂运算。</li>
+<li>数据湖: 集中存储任意类型的原始数据，结构化和非结构化（如日志、JSON、IoT 数据）都能直接放进去，不要求预先定义好表结构。</li>
+<li>ODS(Operational Data Store) 贴源层/原始数据层: 把要用到的数据近乎原样地同步进来，保持与源系统基本一致的结构，主要起缓冲、解耦和历史留存的作用。</li>
+<li>DIM(Dimension) 公共维度层: DWD 和 DWS 的事实数据，把散落在各个业务系统里的描述信息，统一整合、清洗干净，形成标准化的“字典”。</li>
+<li>DWD(Data Warehouse Detail) 明细层: 过滤、去重、ID转名称等。</li>
+<li>DWS(Data Warehouse Summary) 预聚合层: 汇总结果转宽表(字段很多，但避免复杂关联查询)，空间换时间。</li>
+<li>DM(DataMart) 数据集市层: 数据源优先从 DWS 层取数进行汇总，视情况才从 DWD 层取。产出面向分析主题的、结构良好的定制化汇总数据，但通常并非最终bi报表。</li>
+<li>ADS(应用层) bi报表展示层，以视图或结果表的形式避免复杂运算。</li>
 </ol>
+<p>分层本质是“逻辑职责划分”，不是必须物理落成 7 层。</p>
+<p>容易混的三组边界</p>
+<ul>
+<li>ODS vs 数据湖：数据湖是存储架构，ODS 是逻辑贴源层；ODS 数据常放在湖里，但湖里还可以有非 ODS 的原始数据。</li>
+<li>DWS vs DM：DWS 偏公共、跨主题预聚合；DM 偏部门/场景定制汇总。业务单一时二者常合并。</li>
+<li>DM vs ADS：DM 是“组织好的分析数据”，ADS 是“最终呈现/接口”。报表简单时 DM 直接当 ADS 用很常见。</li>
+</ul>
+<p>即使合并物理层，也建议保留的职责边界：</p>
+<ul>
+<li>原始留存: 原始数据可追溯，ODS/湖的贴源留存不能省。</li>
+<li>明细清洗: 明细清洗有统一出口，DWD 的过滤、去重、ID 转名称要集中。</li>
+<li>维度统一: DIM 可以不放独立层，但公共维表要有唯一出口。</li>
+<li>汇总复用：DWS/DM 至少有一层承担“避免 ADS 重复复杂关联”的职责。</li>
+<li>应用呈现: 应用层轻量，ADS 尽量只做展示、接口和权限，不塞复杂清洗逻辑。</li>
+</ul>
+<p>实际落地常见形态是：ODS → DWD（含 DIM）→ DWS/DM → ADS，或者更简的 ODS → DWD → ADS/DM。</p>
 <h3 id="qa">Q&amp;A</h3>
 <p>Q: 表A有日期-YYYYMMDD、金额字段，写SQL：汇总 1 月份总额，计算 2 月环比如: （2 月 - 1 月）/ 1 月。</p>
 <p>思路: CTE(group by) + WITH构建临时表，求多月结果集，搭配<code>CASE WHEN</code>进行环比计算。</p>
@@ -9234,6 +9253,52 @@
 </div>
 </div>
 </div>
+<table>
+<thead>
+<tr>
+<th>维度</th>
+<th>倾向 SQL</th>
+<th>倾向 pandas</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>数据量</td>
+<td>百万级以上 / 内存放不下</td>
+<td>几万~几十万行，内存轻松容纳</td>
+</tr>
+<tr>
+<td>计算位置</td>
+<td>数据本来就在库里，别搬</td>
+<td>数据在文件/API/多源</td>
+</tr>
+<tr>
+<td>操作类型</td>
+<td>过滤、聚合、join、窗口、排序</td>
+<td>复杂清洗、正则、透视、多表 merge、特征工程</td>
+</tr>
+<tr>
+<td>下游用途</td>
+<td>BI 工具直连、报表、接口返回</td>
+<td>建模、可视化、导出 Excel</td>
+</tr>
+<tr>
+<td>复用性</td>
+<td>视图/物化视图/存储过程被多方复用</td>
+<td>一次性分析脚本</td>
+</tr>
+<tr>
+<td>调试迭代</td>
+<td>逻辑稳定、跑批</td>
+<td>逻辑频繁改、需要快速试错</td>
+</tr>
+<tr>
+<td>团队</td>
+<td>分析师/BI 直接用</td>
+<td>数据科学家/工程师</td>
+</tr>
+</tbody>
+</table>
 </details>
 <h2 id="_2">📌 数据仓库</h2>
 <p>data warehouse，将企业内不同业务系统（如erp、crm）的数据，通过etl（抽取、转换、加载）过程清洗后，按预定义的模型加载。</p>
