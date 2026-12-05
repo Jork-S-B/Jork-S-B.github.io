@@ -41,3 +41,37 @@ def data_generator():
   while True: 
     yield create_row()
 ```
+
+## 误区
+
+- `yield func`/`yield expr`, 返回None。因此`res2.append(yield i * i)`只会追加None。
+- 生成器(`<class 'generator'>`)的遍历方式: `next()`或循环。
+
+```python
+testdata = [0,1,2,3,4]
+# 1.用列表推导式实现：筛选偶数并平方，得到可直接重复遍历的结果。
+res1 = [ i**2 for i in testdata if i%2 == 0  ]
+# 2.用生成器表达式实现同样逻辑
+# 2.1.错误示范
+res2 = []
+def gen():
+    for i in testdata:
+        if i % 2 == 0:
+            res2.append(yield i * i)
+
+g = gen()  # 创建生成器对象，函数体还没执行
+print(res2)  # 输出[]
+
+for _ in g:  # 开始消费至结束
+    pass
+print(res2)  # 输出[None, None, None]
+
+# 2.2.生成器表达式
+res2 = (i*i for i in testdata if i % 2 == 0)
+# 遍历方式如下，一个生成器只会消费一次
+print(next(res2))  # 0
+for x in res2:
+    print(x)       # 4 16
+print(next(res2)) # 已经耗尽，再调用抛异常: StopIteration
+
+```
