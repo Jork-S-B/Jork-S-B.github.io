@@ -4,11 +4,34 @@
 
 ```python
 # 错误示范：一次性加载所有行到列表
-with open('huge.log', 'r') as f:
+with open('huge.log', 'r') as f:  # 文件对象本身也是迭代器，但readlines则转为可迭代对象
     lines = f.readlines()  # 如果文件有1GB，内存就炸了
     for line in lines:
         process(line)
 ```
+
+??? tip "生成器 ⊂ 迭代器 ⊂ 可迭代对象"
+
+    ```text
+    ┌──────────────────────────────────────────────────────────┐
+    │ 可迭代对象：实现 __iter__()                               │
+    │                                                          │
+    │  ┌────────────────────────────────────────────────────┐  │
+    │  │ 迭代器：实现 __iter__() + __next__()                │  │
+    │  │                                                    │  │
+    │  │  ┌──────────────────────────────────────────────┐  │  │
+    │  │  │ 生成器：自动实现迭代器协议                     │  │  │
+    │  │  │  - 生成器函数（含 yield）调用后的对象          │  │  │
+    │  │  │  - 生成器表达式产生的对象                      │  │  │
+    │  │  └──────────────────────────────────────────────┘  │  │
+    │  │                                                    │  │
+    │  │  普通迭代器：list_iterator、map、zip、reverse 等     │  │
+    │  └────────────────────────────────────────────────────┘  │
+    │                                                          │
+    │  普通可迭代但非迭代器：list、dict、str 等                 │
+    └──────────────────────────────────────────────────────────┘
+
+    ```
 
 ## 惰性求值
 
@@ -16,18 +39,29 @@ with open('huge.log', 'r') as f:
 
 生成器几乎不占内存，适合处理无限流或超大文件。
 
-```python
-def read_large_log(file_path):
-    """生成器：每次 yield 一行，内存只存当前行"""
-    with open(file_path, 'r', encoding='utf-8') as f:
-        for line in f:          # 文件对象本身也是生成器，逐行读取
-            yield line.strip()  # 返回一行，然后暂停，等待下次调用
+=== "示例"
 
-# 使用生成器处理百万行日志
-for log_line in read_large_log('huge.log'):
-    if 'ERROR' in log_line:
-        print(log_line)  # 每次只处理一行，内存占用极小
-```
+    ```python
+    def read_large_log(file_path):
+        """生成器：每次 yield 一行，内存只存当前行"""
+        with open(file_path, 'r', encoding='utf-8') as f:
+            for line in f:          # 文件对象本身也是迭代器，逐行读取
+                yield line.strip()  # 返回一行，然后暂停，等待下次调用
+
+    # 使用生成器处理百万行日志
+    for log_line in read_large_log('huge.log'):
+        if 'ERROR' in log_line:
+            print(log_line)  # 每次只处理一行，内存占用极小
+    ```
+
+=== "直接使用"
+
+    ```python
+    with open('huge.log', 'r') as f:  # 文件对象本身也是迭代器
+        for line in f:
+            if 'ERROR' in log_line:
+                print(log_line)
+    ```
 
 适用场景
 

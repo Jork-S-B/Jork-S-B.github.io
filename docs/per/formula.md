@@ -20,12 +20,12 @@
 | 装饰器 | `@retry(times=3)`；`@timer`；`@lru_cache(maxsize=128)`；`@app.get("/users")` | `f = decorator(f)` | 路由、重试、耗时统计、日志、权限、缓存 | 自定义装饰器加 `functools.wraps` |
 | with 上下文管理器 | `with open(path) as f:`；`with lock:`；`with db.transaction():` | `try/finally` + `__enter__/__exit__` | 文件、DB 事务、线程锁、临时目录、HTTP Session | 可自定义上下文管理器 |
 | f-string | `f"user_id={user_id}, cost={cost:.2f}ms"` | 字符串格式化 | 日志、异常信息、调试输出 | 拼 SQL 不要直接拼用户输入，用参数化 |
-| 解包 / 星号 | `a, b = b, a`；`first, *rest = lines`；`User(**payload)`；`{**default_config, **user_config}` | 序列解包、可变参数、字典展开 | 多返回值、合并配置、动态传参 | 参数过多影响可读性 |
+| 解包 / 星号 | `a, b = b, a`；`first, *rest = lines`；`User(**payload)`；`{**default_config, **user_config}  # 字典合并` | 序列解包、可变参数、字典展开 | 多返回值、合并配置、动态传参 | 参数过多影响可读性 |
 | 条件表达式 / 链式比较 | `status = "ok" if resp.ok else "fail"`；`if 0 <= index < len(items):` | 表达式分支 / 比较展开 | 默认值、状态赋值、范围判断 | 嵌套三元表达式可读性差 |
 | 海象运算符 `:=` | `while chunk := f.read(8192):`；`if m := re.match(pattern, text):` | 赋值表达式 | 边读边判断、正则匹配后直接使用 | 别滥用，过度使用降低可读性 |
 | async / await | `async def fetch():`；`await resp.json()`；`async with` | 协程 / 事件循环语法糖 | 异步爬虫、FastAPI 异步接口、并发 IO | 不要在 async 中调用阻塞 IO |
 | @property / @classmethod / @staticmethod | `@property def full_name`；`@classmethod`；`@staticmethod` | 描述符 / 绑定方法 | ORM 计算属性、类方法、工具方法 | property 别写重逻辑 |
-| 字典合并 `\|` | `config = base_config \| override_config` | dict 合并 | 配置合并 | Python 3.9+ |
+| 字典合并 | `config = base_config.update(override_conf)` | dict 合并 | 配置合并 | Python 3.9+ 可以用`竖线`合并 |
 | match / case | `match command: case "start": ...` | 结构化模式匹配 | 解析命令、协议消息、状态分支 | Python 3.10+，不必替代所有 if |
 
 ## 面向对象

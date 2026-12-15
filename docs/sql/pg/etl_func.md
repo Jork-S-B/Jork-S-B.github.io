@@ -45,3 +45,9 @@ RANK() OVER (PARTITION BY column_name1 ORDER BY column_name2)
 为查询结果集按`column_name1`分区、按`column_name2`排序，并分配排名，从 1 开始。
 
 允许并列排名，如: 1, 1, 3, 4, ...
+
+## EXTRACT
+
+when extract (year from current_timestamp) >= 2027
+
+判断当前时间是否大于指定年份
