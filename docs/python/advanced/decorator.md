@@ -19,6 +19,9 @@
             return func(*args, **kwargs)
         return wrapper  # 3.将wrapper函数作为返回值进行传递
     
+    """
+    @functools.wraps(func),缺少该装饰器丢失的信息如签名、名字、文档、来源等元信息，pytest几乎全靠这些元信息工作。
+    """
     
     # 带参数的装饰器
     def show_memory(flag=True):
@@ -81,11 +84,83 @@
     
     ```
 
+=== "类装饰器-共享(权限)缓存"
+    
+    ```python
+    import time
+    import logging
+    from functools import wraps
+
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
+    log = logging.getLogger(__name__)
+
+    class AuthAndCache:
+        """
+        类装饰器：需要持有状态/多关注点时使用: __init__ 存配置、__call__ 接函数
+        - required_role: 权限校验
+        - cache: 结果缓存（按位置参数）
+        """
+        def __init__(self, required_role="user", cache=True):
+            self.required_role = required_role
+            self.cache_enabled = cache
+            self._cache = {}
+
+        def __call__(self, func):
+            @wraps(func)
+            def wrapper(user, *args, **kwargs):
+                # 1) 权限校验
+                if user.get("role") != self.required_role:
+                    raise PermissionError(f"需要 {self.required_role} 角色")
+
+                # 2) 缓存命中
+                key = (args, tuple(sorted(kwargs.items())))
+                if self.cache_enabled and key in self._cache:
+                    log.info("缓存命中 %s%r", func.__name__, args)
+                    return self._cache[key]
+
+                # 3) 执行 + 计时 + 日志
+                start = time.perf_counter()
+                result = func(*args, **kwargs)
+                elapsed = time.perf_counter() - start
+                log.info("执行 %s 耗时 %.4fs", func.__name__, elapsed)
+
+                if self.cache_enabled:
+                    self._cache[key] = result
+                return result
+            return wrapper
+
+    @AuthAndCache(required_role="admin", cache=True)
+    def fetch_report(user, report_id, pages=10):
+        """模拟耗时查询"""
+        time.sleep(0.2)
+        return f"report#{report_id} ({pages} pages)"
+
+    if __name__ == "__main__":
+        admin = {"name": "alice", "role": "admin"}
+        user  = {"name": "bob",   "role": "user"}
+
+        print(fetch_report(admin, 42))       # 第一次：耗时 0.2s，进入缓存
+        print(fetch_report(admin, 42))       # 第二次：命中缓存，很快返回
+
+        try:
+            fetch_report(user, 42)           # 权限不足
+        except PermissionError as e:
+            print("被拦截:", e)
+    ```
+
 ### 闭包
 
 Python中的一种独特机制，允许内部函数访问其外部函数（父函数）的局部变量，即使外部函数已退出执行，只要内部函数还被引用，这些局部变量就会继续存在。
 
 优势：避免了全局变量，使代码更模块化和更易维护。同时隐藏一些状态，使外部无法随意修改，增加数据封装性。
+
+??? note "闭包陷阱3条件"
+
+    必备 3 个条件同时满足 才会踩坑
+
+    1.存在闭包：内层函数引用了外层作用域变量（自由变量）。
+    2.变量会被后续修改：典型是循环变量 i 在每次迭代变化，或外层变量在闭包创建后被重新赋值。
+    3.闭包延迟调用：闭包不是在创建时立即执行，而是在变量已经变成最终值后才调用。典型是循环结束后再调用。
 
 === "极简闭包陷阱"
 
