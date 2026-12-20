@@ -16,7 +16,7 @@
       
       
       <link rel="icon" href="../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -44,7 +44,7 @@
     
       <link rel="stylesheet" href="../../assets/stylesheets/panzoom.css">
     
-    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -61,7 +61,7 @@
             body[data-md-color-scheme="slate"] .gslide-title { color: var(--md-default-fg-color); }
             body[data-md-color-scheme="slate"] .gslide-desc { color: var(--md-default-fg-color); }
         </style><meta name="panzoom-theme" content="material">
-<meta name="panzoom-data" content='{"selectors": [".mermaid", ".d2"], "initial_zoom_level": 1.0}'> </head>
+<meta name="panzoom-data" content='{"selectors": [".d2", ".mermaid"], "initial_zoom_level": 1.0}'> </head>
   
   
     
@@ -8997,7 +8997,7 @@
 </tr>
 <tr>
 <td>解包 / 星号</td>
-<td><code>a, b = b, a</code>；<code>first, *rest = lines</code>；<code>User(**payload)</code>；<code>{**default_config, **user_config}</code></td>
+<td><code>a, b = b, a</code>；<code>first, *rest = lines</code>；<code>User(**payload)</code>；<code>{**default_config, **user_config}  # 字典合并</code></td>
 <td>序列解包、可变参数、字典展开</td>
 <td>多返回值、合并配置、动态传参</td>
 <td>参数过多影响可读性</td>
@@ -9031,11 +9031,11 @@
 <td>property 别写重逻辑</td>
 </tr>
 <tr>
-<td>字典合并 <code>\|</code></td>
-<td><code>config = base_config \| override_config</code></td>
+<td>字典合并</td>
+<td><code>config = base_config.update(override_conf)</code></td>
 <td>dict 合并</td>
 <td>配置合并</td>
-<td>Python 3.9+</td>
+<td>Python 3.9+ 可以用<code>竖线</code>合并</td>
 </tr>
 <tr>
 <td>match / case</td>

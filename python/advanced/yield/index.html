@@ -20,7 +20,7 @@
       
       
       <link rel="icon" href="../../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -48,7 +48,7 @@
     
       <link rel="stylesheet" href="../../../assets/stylesheets/panzoom.css">
     
-    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -65,7 +65,7 @@
             body[data-md-color-scheme="slate"] .gslide-title { color: var(--md-default-fg-color); }
             body[data-md-color-scheme="slate"] .gslide-desc { color: var(--md-default-fg-color); }
         </style><meta name="panzoom-theme" content="material">
-<meta name="panzoom-data" content='{"selectors": [".mermaid", ".d2"], "initial_zoom_level": 1.0}'> </head>
+<meta name="panzoom-data" content='{"selectors": [".d2", ".mermaid"], "initial_zoom_level": 1.0}'> </head>
   
   
     
@@ -8905,18 +8905,42 @@
 <p>处理大数据（比如读百万行日志）时，如何节省内存？</p>
 <p>通过传统方式，一次性读到内存，可能直接OOM</p>
 <div class="highlight"><pre><span></span><code><span class="c1"># 错误示范：一次性加载所有行到列表</span>
-<span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="s1">'huge.log'</span><span class="p">,</span> <span class="s1">'r'</span><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>
+<span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="s1">'huge.log'</span><span class="p">,</span> <span class="s1">'r'</span><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>  <span class="c1"># 文件对象本身也是迭代器，但readlines则转为可迭代对象</span>
     <span class="n">lines</span> <span class="o">=</span> <span class="n">f</span><span class="o">.</span><span class="n">readlines</span><span class="p">()</span>  <span class="c1"># 如果文件有1GB，内存就炸了</span>
     <span class="k">for</span> <span class="n">line</span> <span class="ow">in</span> <span class="n">lines</span><span class="p">:</span>
         <span class="n">process</span><span class="p">(</span><span class="n">line</span><span class="p">)</span>
 </code></pre></div>
+<details class="tip">
+<summary>生成器 ⊂ 迭代器 ⊂ 可迭代对象</summary>
+<div class="highlight"><pre><span></span><code>┌──────────────────────────────────────────────────────────┐
+│ 可迭代对象：实现 __iter__()                               │
+│                                                          │
+│  ┌────────────────────────────────────────────────────┐  │
+│  │ 迭代器：实现 __iter__() + __next__()                │  │
+│  │                                                    │  │
+│  │  ┌──────────────────────────────────────────────┐  │  │
+│  │  │ 生成器：自动实现迭代器协议                     │  │  │
+│  │  │  - 生成器函数（含 yield）调用后的对象          │  │  │
+│  │  │  - 生成器表达式产生的对象                      │  │  │
+│  │  └──────────────────────────────────────────────┘  │  │
+│  │                                                    │  │
+│  │  普通迭代器：list_iterator、map、zip、reverse 等     │  │
+│  └────────────────────────────────────────────────────┘  │
+│                                                          │
+│  普通可迭代但非迭代器：list、dict、str 等                 │
+└──────────────────────────────────────────────────────────┘
+</code></pre></div>
+</details>
 <h2 id="_1">惰性求值</h2>
 <p>生成器通过惰性求值(lazy evaluation): 每次只产生一个值，不保留历史。用 yield 实现的函数返回一个迭代器，每次 next() 时才执行到下一个 yield。</p>
 <p>生成器几乎不占内存，适合处理无限流或超大文件。</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio"><input id="__tabbed_1_2" name="__tabbed_1" type="radio"><div class="tabbed-labels"><label for="__tabbed_1_1">示例</label><label for="__tabbed_1_2">直接使用</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
 <div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">read_large_log</span><span class="p">(</span><span class="n">file_path</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""生成器：每次 yield 一行，内存只存当前行"""</span>
     <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">file_path</span><span class="p">,</span> <span class="s1">'r'</span><span class="p">,</span> <span class="n">encoding</span><span class="o">=</span><span class="s1">'utf-8'</span><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>
-        <span class="k">for</span> <span class="n">line</span> <span class="ow">in</span> <span class="n">f</span><span class="p">:</span>          <span class="c1"># 文件对象本身也是生成器，逐行读取</span>
+        <span class="k">for</span> <span class="n">line</span> <span class="ow">in</span> <span class="n">f</span><span class="p">:</span>          <span class="c1"># 文件对象本身也是迭代器，逐行读取</span>
             <span class="k">yield</span> <span class="n">line</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>  <span class="c1"># 返回一行，然后暂停，等待下次调用</span>
 
 <span class="c1"># 使用生成器处理百万行日志</span>
@@ -8924,6 +8948,16 @@
     <span class="k">if</span> <span class="s1">'ERROR'</span> <span class="ow">in</span> <span class="n">log_line</span><span class="p">:</span>
         <span class="nb">print</span><span class="p">(</span><span class="n">log_line</span><span class="p">)</span>  <span class="c1"># 每次只处理一行，内存占用极小</span>
 </code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="highlight"><pre><span></span><code><span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="s1">'huge.log'</span><span class="p">,</span> <span class="s1">'r'</span><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>  <span class="c1"># 文件对象本身也是迭代器</span>
+    <span class="k">for</span> <span class="n">line</span> <span class="ow">in</span> <span class="n">f</span><span class="p">:</span>
+        <span class="k">if</span> <span class="s1">'ERROR'</span> <span class="ow">in</span> <span class="n">log_line</span><span class="p">:</span>
+            <span class="nb">print</span><span class="p">(</span><span class="n">log_line</span><span class="p">)</span>
+</code></pre></div>
+</div>
+</div>
+</div>
 <p>适用场景</p>
 <ul>
 <li>读取百万行接口日志</li>
