@@ -2823,6 +2823,17 @@
   <a href="#_8" class="md-nav__link">
     <span class="md-ellipsis">
       
+        关键能力
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_9" class="md-nav__link">
+    <span class="md-ellipsis">
+      
         削峰测试
       
     </span>
@@ -2843,7 +2854,7 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#_9" class="md-nav__link">
+  <a href="#_10" class="md-nav__link">
     <span class="md-ellipsis">
       
         识别风险
@@ -2854,7 +2865,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#_10" class="md-nav__link">
+  <a href="#_11" class="md-nav__link">
     <span class="md-ellipsis">
       
         前置洞察
@@ -2866,7 +2877,7 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#_11" class="md-nav__link">
+  <a href="#_12" class="md-nav__link">
     <span class="md-ellipsis">
       
         预案制定
@@ -2938,7 +2949,7 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#_12" class="md-nav__link">
+  <a href="#_13" class="md-nav__link">
     <span class="md-ellipsis">
       
         幂等
@@ -9174,6 +9185,17 @@
   <a href="#_8" class="md-nav__link">
     <span class="md-ellipsis">
       
+        关键能力
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_9" class="md-nav__link">
+    <span class="md-ellipsis">
+      
         削峰测试
       
     </span>
@@ -9194,7 +9216,7 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#_9" class="md-nav__link">
+  <a href="#_10" class="md-nav__link">
     <span class="md-ellipsis">
       
         识别风险
@@ -9205,7 +9227,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#_10" class="md-nav__link">
+  <a href="#_11" class="md-nav__link">
     <span class="md-ellipsis">
       
         前置洞察
@@ -9217,7 +9239,7 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#_11" class="md-nav__link">
+  <a href="#_12" class="md-nav__link">
     <span class="md-ellipsis">
       
         预案制定
@@ -9289,7 +9311,7 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#_12" class="md-nav__link">
+  <a href="#_13" class="md-nav__link">
     <span class="md-ellipsis">
       
         幂等
@@ -9479,7 +9501,26 @@ Use mouse to pan and zoom
 <li>分区数越多，Broker 内存中维护的元数据越多，Controller 选举开销越大，且日志段（LogSegment）文件增多，磁盘 I/O 可能抖动。</li>
 <li>扩容必然伴随 Rebalance，导致消费暂停（STW）和重复消费（Re-processing）。</li>
 </ul>
-<h2 id="_8">削峰测试</h2>
+<h2 id="_8">关键能力</h2>
+<p>海量日志、数仓接入、流计算，这三类场景都要用到 Kafka 的同一项能力: 一份可重放、分区内有序、可低成本长期保留的持久日志。</p>
+<p>1.日志指事件流（event log）</p>
+<ul>
+<li>Kafka 的 <code>log</code> 是存储数据结构名：一个<strong>只能追加、不可修改、按 offset 编号的记录序列</strong>（分区 log + segment 文件 + 稀疏索引），术语来自数据库的 WAL、commit log，不是 log4j 那样的文本日志。</li>
+<li>差别：文本日志查关键字靠全文索引（ES）；事件流靠 offset、时间戳、key 分区，给下游反复按顺序读。</li>
+</ul>
+<p>2.“重放”指事件重放（replay）= 从历史 offset 重读，不是“重新跑业务”</p>
+<ul>
+<li>三个事实叠加才有重放：<strong>数据在消费后不删</strong>（retention / compaction 保留）+ <strong>offset 是消费者侧的状态</strong>（每组消费者各自记进度）+ <strong>可以 seek</strong>（把 offset 或时间戳往回拨，或者新消费者组从 0 开始）。</li>
+<li>
+<p>注意它和另外两件事的区别：</p>
+</li>
+<li>
+<p>重试（retry）：投递失败后重发同一条消息，是生产端、broker 侧的动作；</p>
+</li>
+<li>重放（replay）：<strong>消费者主动重读</strong>历史数据，是消费端把已读过的数据再读一遍；</li>
+<li>重放不幂等：重放会把副作用<strong>再执行一遍</strong>（又写一遍湖表），所以 Flink 的 exactly-once 必须配幂等或事务 sink，不能单靠“Kafka 不重复发”。</li>
+</ul>
+<h2 id="_9">削峰测试</h2>
 <p>场景设计：流量洪峰（流量3分钟内从100 TPS飙升至8000 TPS，持续5分钟后回落）。</p>
 <p>压测脚本</p>
 <ul>
@@ -9495,16 +9536,16 @@ Use mouse to pan and zoom
 <li>丢失率：Producer开启回调<code>on_delivery</code>，Grafana统计<strong>消息发送失败计数</strong>必须恒为0。</li>
 </ul>
 <h2 id="kafka">前置洞察Kafka消费积压</h2>
-<h3 id="_9">识别风险</h3>
+<h3 id="_10">识别风险</h3>
 <p>当月数据量特别大（比如双倍），或者Hadoop任务执行慢，导致消息积压。</p>
 <p>另外Kafka的数据是有保留期限（比如 7 天）的。如果积压太久没消费完，旧数据会被 Kafka 自动删除，导致数据丢失，属于重大生产事故。</p>
-<h3 id="_10">前置洞察</h3>
+<h3 id="_11">前置洞察</h3>
 <p>双倍测试数据灌入Kafka，然后观察 Hadoop 消费者的消费速率（Lag 增长情况）。</p>
 <ul>
 <li>压力试探：验证在极限流量下，服务器内存/CPU 会不会爆，消费者会不会自动宕机重启。</li>
 <li>参数调优：配合开发调整了 Kafka 消费者的 max.poll.records（每次拉取条数）和 session.timeout.ms，确保在批量处理慢的情况下，消费者不会被 Kafka 集群误判为‘死亡’而踢出组，引发大面积重平衡。</li>
 </ul>
-<h4 id="_11">预案制定</h4>
+<h4 id="_12">预案制定</h4>
 <ul>
 <li>部署: kafka预留分区数（如50、100），KDEA动态扩容消费者实例。</li>
 <li>监控与预警: Prometheus + AlertManager，预警携带<code>topic</code>、<code>consumer_group</code>等信息。</li>
@@ -9547,7 +9588,7 @@ docker<span class="w"> </span><span class="nb">exec</span><span class="w"> </spa
 <li>-time -2 表示获取最早 offset(分区第一条消息)</li>
 <li>-time 0 或其他时间戳 表示获取小于等于该时间戳的最大 offset</li>
 </ul>
-<h3 id="_12">幂等</h3>
+<h3 id="_13">幂等</h3>
 <p>收到消息 → Redis SISMEMBER 查询 → 存在则丢弃，不存在则处理 → 处理后写入Redis</p>
 <p>幂等检查预设的异常场景: </p>
 <ul>

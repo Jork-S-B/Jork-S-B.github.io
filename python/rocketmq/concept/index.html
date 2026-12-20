@@ -8858,7 +8858,7 @@
   <a href="#4" class="md-nav__link">
     <span class="md-ellipsis">
       
-        4.存储设计
+        4.存储模型&amp;适用场景
       
     </span>
   </a>
@@ -8997,10 +8997,49 @@ Use mouse to pan and zoom
 <p>RocketMQ: 消费成功后由Broker服务端统一管理Offset（位点），客户端只需发送ACK请求即可。模型清晰，像“取件码”取快递。</p>
 <p>Kafka: Offset由消费者客户端自行提交（自动/手动），且支持“至少一次”或“精确一次”的复杂语义，依赖事务日志。</p>
 <p>结论: RocketMQ把复杂逻辑收归服务端，消费者变得更“傻”更轻量，消息状态管理极其透明。</p>
-<h3 id="4">4.存储设计</h3>
-<p>Kafka为了吞吐，依赖零拷贝和批量压缩，对PageCache极度依赖。</p>
-<p>RocketMQ同样支持零拷贝，但为了支持任意时间的消息回溯和事务消息，在CommitLog基础上维护了更复杂的索引逻辑。</p>
-<p>适用场景: Kafka的复杂是为了支撑数仓、海量日志（TB级）和流式计算（Flink）；RocketMQ的简单是为了保障金融级交易（如订单、库存）的绝对有序和可靠性，延迟抖动远小于Kafka。</p>
+<h3 id="4">4.存储模型&amp;适用场景</h3>
+<p>Kafka 只承诺日志和 offset，重试、事务、延迟、精确一次交给消费组和外部生态（Flink / Connect）；RocketMQ 把这些做成 broker 内置的消息级能力。</p>
+<p>适用场景:</p>
+<ul>
+<li><strong>海量日志、数仓接入、流计算</strong>：Kafka 的分区并行 + 批压缩吞吐上限更高，保留期长、可重放，一次写入多消费组各读各的进度，Flink / Connect / 湖仓生态最全。</li>
+<li><strong>交易场景（订单、库存）</strong>：看重单条消息的事务语义、延迟投递、失败重试与死信、队列级有序；这些在 RocketMQ 是 broker 内置，在 Kafka 要自建或靠 Flink 补。</li>
+</ul>
+<p>总结: Kafka 是“为吞吐与重放优化的分布式日志，语义靠生态补”；RocketMQ 是“把交易需要的消息级语义做进 broker 的队列”。
+事件流日志与流计算(数据一到达就处理)选 Kafka，强事务 / 延迟 / 顺序的交易链路选 RocketMQ（且顺序仍只是队列级、有前提）。</p>
+<details class="note">
+<summary>批处理和流处理</summary>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;"></th>
+<th style="text-align: left;">批处理</th>
+<th style="text-align: left;">流处理</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">触发</td>
+<td style="text-align: left;">定时调度跑任务（cron/调度系统）</td>
+<td style="text-align: left;">数据一到达就处理</td>
+</tr>
+<tr>
+<td style="text-align: left;">数据形态</td>
+<td style="text-align: left;">有界：一天的文件/分区</td>
+<td style="text-align: left;">无界：源源不断的事件流</td>
+</tr>
+<tr>
+<td style="text-align: left;">延迟</td>
+<td style="text-align: left;">T+1 小时 / 天</td>
+<td style="text-align: left;">秒级 / 分钟级</td>
+</tr>
+<tr>
+<td style="text-align: left;">典型引擎</td>
+<td style="text-align: left;">Hive / Spark batch / 调度作业</td>
+<td style="text-align: left;">Flink、Spark Structured Streaming、Kafka Streams</td>
+</tr>
+</tbody>
+</table>
+</details>
 <h3 id="5dlq">5.死信队列DLQ</h3>
 <p>RocketMQ默认允许重试 16 次（延迟时间递进：10秒、30秒、1分钟、2分钟... 直到2小时），若重试全部失败，这条消息就会被Broker移入DLQ（命名自动生成，如<code>%DLQ%{ConsumerGroup}</code>）。</p>
 <p>Kafka内置没有DLQ，可通过专用topic实现死信队列。</p>
