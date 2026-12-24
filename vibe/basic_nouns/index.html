@@ -8154,12 +8154,12 @@
   <a href="#_5" class="md-nav__link">
     <span class="md-ellipsis">
       
-        📌 注意力机制
+        📌 自注意力机制
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="📌 注意力机制">
+    <nav class="md-nav" aria-label="📌 自注意力机制">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
@@ -9157,12 +9157,12 @@
   <a href="#_5" class="md-nav__link">
     <span class="md-ellipsis">
       
-        📌 注意力机制
+        📌 自注意力机制
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="📌 注意力机制">
+    <nav class="md-nav" aria-label="📌 自注意力机制">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
@@ -9377,16 +9377,25 @@ A: 容器本质是进程，多个容器共享宿主机操作系统内核，一�
 <h3 id="_4">云沙箱路线</h3>
 <p>开源方案目前有: CubeSandbox、E2B</p>
 <p>通过云沙箱底座，管理（创建、销毁、回收）MicroVM资源。</p>
-<h2 id="_5">📌 注意力机制</h2>
+<h2 id="_5">📌 自注意力机制</h2>
+<p>自注意力机制是 Transformer 的核心组件之一，Transformer 架构 = 自注意力机制 + 前馈神经网络 + 层归一化 + 残差连接 + 位置编码等共同组成的完整结构。</p>
 <p>长上下文读取时，根据语义重要性分配注意力，并行计算所有Token间的关系（捕捉一句话中任意连个词的长距离依赖关系），解决RNN记不住长文的痛点。</p>
 <p>但因复杂度是O(n²)，所以长文本极耗算力。因此，这也是为什么要做KV Cache（缓存历史计算的K/V）来加速推理的原因。</p>
+<p>自注意力的目标: </p>
+<ul>
+<li>并行计算Token间的关系</li>
+<li>分配权重</li>
+<li>更好地理解语义：这是最终目的，但更准确地说，自注意力让模型能够<strong>动态捕捉长距离依赖和上下文关系</strong>，从而更准确地理解语义。</li>
+</ul>
 <p>当前模型的自注意力机制，还存在着以下的特点，也是测试的要点：</p>
 <ol>
 <li>模型对于长文本中首尾的权重会较高，那么文本中间的段落出现一些混淆的信息（比如订单号、IMEI号），可能会读错。</li>
 <li>早期层的符号线索被淹没</li>
 <li>多任务/指令挤占注意力资源</li>
 </ol>
+<p>简述: 自注意力机制是 Transformer 架构的核心组件，通过 Q、K、V 三个向量动态计算 token 间的关系并分配权重，从而捕捉长距离依赖和上下文语义，最终提升模型对语言的理解能力。</p>
 <h3 id="kv-cache">KV Cache</h3>
+<p>KV Cache 是 Transformer 推理的工程优化，把重复计算省掉，时间复杂度从 O(n²) 降到 O(n)；代价是显存随上下文长度线性增长。</p>
 <p>多次请求使用相同的系统提示词（System Prompt）、长文档背景或历史对话前缀，可以命中缓存，减少算力消耗，且首字延迟更低。</p>
 <p>当场景需分级时，如“重推理”和“轻处理”的任务，应保持使用同个模型: 通过派发子agent返回结果给主agent的方式进行。</p>
 <p>而在agent开发工具，还可通过让agent读代码文件以享受缓存，而非把代码直接写在prompt中。</p>
